@@ -46,7 +46,7 @@ flowchart LR
 
 ### Day 1: merchant captures
 
-Merchant payment ledger shows **100 successful captures of S$100 each = S$10,000 gross**. There are no earlier opening balances in this simplified example. The merchant therefore expects S$10,000 of settled-sale receivable *before* subsequent deductions and payout timing.
+Merchant payment ledger shows **100 successful captures of S$100 each = S$10,000 gross**. There are no earlier opening balances in this simplified example. The merchant therefore expects S$10,000 to progress into provider financial booking and settlement, subject to capture completion, clearing outcomes, contractual timing and finance policy.
 
 ### Day 2: PSP reports a payout batch
 
@@ -59,7 +59,7 @@ Merchant payment ledger shows **100 successful captures of S$100 each = S$10,000
 | Reserve held | -300 |
 | **Net payout owed** | **8,750** |
 
-The bridge is: `10,000 - 500 - 200 - 250 - 300 = 8,750`. The bank statement shows a credit of **S$8,750** with a matching provider payout reference. The net cash matches the PSP payout, but the merchant still needs to record the **S$300 reserve** as a separate balance/receivable rather than treating it as a processing expense. The refund and chargeback need their own reference-linked ledger events.
+The bridge is: `10,000 - 500 - 200 - 250 - 300 = 8,750`. The bank statement shows a credit of **S$8,750** with a matching provider payout reference. The net cash matches the PSP payout, but the merchant must keep the **S$300 reserve** separately identifiable and reconcile it against provider reserve movements and release terms. Finance determines whether it is recorded as a receivable, restricted balance or another account under the contract and accounting policy; it should not automatically be classified as a processing expense. The refund and chargeback need their own reference-linked ledger events.
 
 ### Why a naive three-way match fails
 
@@ -79,7 +79,7 @@ Suppose the PSP marked the payout as initiated, but the bank credit is absent at
 | Payment attempt | `payment_id`, `attempt_id`, `psp_reference`, authorized amount, timestamps |
 | Capture / refund | `capture_id` or `refund_id`, original payment link, signed amount, currency, effective date |
 | Dispute | `dispute_id`, original capture/payment link, reason and financial adjustment ID |
-| Settlement line | `provider_journal_id`, transaction reference, type, gross, fees, net, settlement date, batch ID |
+| Settlement line | Provider-defined financial-entry ID where available; transaction/modification reference, type, gross, fees, net, booking/settlement date, batch ID and raw-file lineage |
 | Payout batch | `payout_id`, bank account, currency, net amount, settlement/payout cutoff |
 | Bank statement | bank transaction ID, value date, bank narrative/reference, credit/debit, currency |
 
@@ -87,7 +87,7 @@ Provider references may be unique only **within an account or legal entity**; in
 
 **Matching order:**
 
-1. Deduplicate source events with stable provider event/journal IDs.
+1. Deduplicate with a provider-defined unique financial-entry ID where available. If references can be reused across lifecycle events, use a documented composite identity—for example provider account, batch, journal type, reference, booking date and currency—while preserving raw-file lineage.
 2. Match capture/refund/dispute line items to the merchant's original payment/order references (many-to-one is normal for partial captures/refunds).
 3. Check amount, currency, lifecycle status and legal entity; allow documented processing windows.
 4. Roll settlement lines into payout batches, accounting for fees, reserve movements and adjustments.
@@ -110,7 +110,7 @@ Provider references may be unique only **within an account or legal entity**; in
 
 ## 16.6 Three-way reconciliation is a product feature, not an end-of-month spreadsheet
 
-A PM designs event identities, reporting exports, operational ownership and how financial exceptions are surfaced. A mature product exposes **separate states** for payment authorization, capture, settlement and payout; makes transaction lineage inspectable; supports partial refunds; enforces idempotent webhooks and journal entries; and reconciles external records on an agreed frequency.
+A PM designs event identities, reporting exports, operational ownership and how financial exceptions are surfaced. A mature product exposes **separate states** for payment authorization, capture, settlement and payout; makes transaction lineage inspectable; supports partial refunds; processes repeated webhook deliveries idempotently without suppressing distinct financial events; produces controlled internal journal postings; and reconciles external records on an agreed frequency.
 
 Suggested scorecard: percentage of settled volume matched transaction-by-transaction; percentage of payout batches matched to bank; unresolved aged variance by amount and age; orphaned capture/refund/chargeback events; latency from payout date to reconciliation; and number of manual journal adjustments. Report **currency and value**, not only event counts.
 
@@ -120,7 +120,7 @@ Suggested scorecard: percentage of settled volume matched transaction-by-transac
 
 **Acceptance criteria:**
 
-- Each bank credit must map to a payout batch (or an explicit unmatched state) with legal entity and currency.
+- Each bank credit or debit must map through an explicit, supported relationship to one or more provider payout-transfer records—or remain in an auditable unmatched state—with legal entity, account and currency preserved.
 - A payout's calculated net equals the sum of included signed settlement journal entries, within documented rounding/FX rules.
 - Every nonzero mismatch has a named reason category, owner, created date, last updated date and escalation threshold.
 - Chargebacks and reversals never overwrite the original capture; they produce separate linked financial events.
@@ -152,10 +152,10 @@ Store **immutable raw exports** and a normalized view at the **financial-event**
 |---|---|
 | Order and tenders | Order ID/version; merchant legal entity; fulfilment status; final payable, vouchers, gift cards/points and other tender shares |
 | Payment operation | Payment ID, attempt ID, capture/refund/void operation IDs; provider route and MID; customer-facing vs authoritative status; event time |
-| Provider financial line | Unique journal/settlement entry ID; original payment/capture/refund/dispute reference; event type; signed amount, currency, settlement date, batch and fee component |
+| Provider financial line | Provider-defined unique journal/settlement entry ID where available; original payment/capture/refund/dispute reference; event type; signed amount, currency, booking/settlement date, batch, fee component and raw-file lineage |
 | Provider payout | Payout/transfer ID; included batch IDs; net amount, currency, cutoffs; reserve opening/closing balance; bank destination; initiated/confirmed status |
 | Bank cash | Unique bank transaction ID, reference/narrative, legal entity/account, signed amount, value date and currency |
-| Merchant finance ledger | Provider clearing/receivable, cash, processing fee expense, reserve receivable and audit-linked corrections under finance policy |
+| Merchant finance ledger | Provider clearing/receivable, cash, processing fee expense, separately tracked reserve balance under finance's approved classification, and audit-linked corrections under finance policy |
 
 **Key rules:** namespace external references by provider, MID and legal entity; do not match solely by amount and date. One order can have several tenders, one payment several attempts, and one capture several refunds. A payout can contain transactions from many business days and multiple adjustment types. Retain presentment **and** settlement currencies and the provider's FX evidence. Use source-event IDs to deduplicate notifications; different capture IDs must never be merged just because the amount matches.
 
@@ -167,7 +167,7 @@ The dataset should expose both **financial-event match status** (matched, expect
 
 **Second:** match merchant captures/refunds/disputes to the PSP financial entries by stable operation IDs, type, sign, amount, currency and allowable late-arrival window. Keep authorized-but-not-captured operations in a separate aging queue.
 
-**Third:** group settlement entries into the PSP's real payout batches. Construct a gross-to-net bridge: settled captured value – settled refunds – dispute debits – fees – reserve withholding + reserve releases ± contractually valid corrections/FX = payout due, using the provider's actual reporting rules. Reserves are *not* automatically an expense.
+**Third:** group settlement entries into the PSP's real payout batches. Construct a gross-to-net bridge: settled captured value – settled refunds – dispute debits – fees – reserve withholding + reserve releases ± contractually valid corrections/FX = payout due, using the provider's actual reporting rules. Track reserve movements and release terms separately; finance determines their ledger classification under the contract and accounting policy, and they are *not* automatically an expense.
 
 **Fourth:** match payout transfer(s) to actual bank cash and approved GL clearing entries. When a bank row arrives after the contractual cutoff, classify it as in transit and age it; do not invent a cash receipt. A bank deposit may combine transfers or a payout may be split, so document supported many-to-one relationships.
 
@@ -206,7 +206,7 @@ Start by testing **scope, freshness and timing**. Only then investigate business
 
 Re-use the **fictional** S$10,000 captured batch above. PSP reports S$500 refunds, S$200 dispute debit, S$250 fees, S$300 reserve and **S$8,750 payout due**. Bank initially shows **S$8,700**. The provider gross-to-net bridge is arithmetically correct, but **S$50 remains unmatched bank cash**.
 
-Investigate the bank value date and feed freshness, the provider's transfer reference, whether a second S$50 transfer was split or delayed, and the actual settlement destination. If the later S$50 credit arrives, match the bank transaction ID and close the timing item with evidence. Otherwise preserve an open S$50 PSP/bank variance for treasury/finance action. The S$300 reserve remains an explicitly tracked balance rather than an unexplained fee. **Even after the full bank S$8,750 arrives, transaction-level unmatched refunds or captures must remain open.**
+Investigate the bank value date and feed freshness, the provider's transfer reference, whether a second S$50 transfer was split or delayed, and the actual settlement destination. If the later S$50 credit arrives, match the bank transaction ID and close the timing item with evidence. Otherwise preserve an open S$50 PSP/bank variance for treasury/finance action. The S$300 reserve remains separately identifiable and reconciled under finance's approved classification rather than being treated as an unexplained fee. **Even after the full bank S$8,750 arrives, transaction-level unmatched refunds or captures must remain open.**
 
 ### 16.9.2 How an exception is resolved, not merely hidden
 
