@@ -6,7 +6,7 @@ A free, open-source handbook for **merchant-side Payments PMs** at ecommerce com
 
 **Scope and expectations:** This is written for a **merchant integrating with and depending on payment infrastructure**, rather than for teams building the infrastructure itself. Gateways, acquirers, issuers, networks, wallets and emerging rails are explained so merchant PMs can select partners, understand behavior, specify integrations and manage outcomes. **It is not a complete operating manual for a payment gateway, fintech issuer, acquiring institution, bank, or payment network.** Those specialist areas appear as supporting context, not a promise of full infrastructure product training.
 
-**[Browse all 32 chapters](book/README.md)** · **[Try a real payments case](cases/01-authorization-rate-drop.md)** · **[Explore templates and PRDs](#templates-and-worked-artifacts)** · **[Worked chapter exercises](answers/chapter-exercises.md)**
+**[Browse all 33 chapters](book/README.md)** · **[Try a real payments case](cases/01-authorization-rate-drop.md)** · **[Explore templates and PRDs](#templates-and-worked-artifacts)** · **[Worked chapter exercises](answers/chapter-exercises.md)**
 
 ## What is inside?
 
@@ -69,6 +69,8 @@ Each artifact is linked from the chapter it supports. They are teaching template
 | [Agentic checkout intent test](artifacts/agentic-checkout-intent-test.md) | Test delegated-purchase constraints | [20](book/05-new-and-emerging-payments/20-agentic-commerce-and-ai-payments.md) |
 
 ## Read from an actual product decision
+
+**Should a merchant pass card acceptance costs to shoppers?** Read [Chapter 4A — Card surcharging and cost recovery](book/01-how-payments-work/04a-card-surcharging-and-cost-recovery.md) for economics, eligibility, omnichannel checkout, reconciliation and phased rollout.
 
 **An AI agent changes a shopping cart after consent.** Read [Chapter 20](book/05-new-and-emerging-payments/20-agentic-commerce-and-ai-payments.md) and the [intent-preservation test](artifacts/agentic-checkout-intent-test.md) to distinguish permission, checkout, credential and payment execution.
 

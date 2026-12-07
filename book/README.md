@@ -1,6 +1,6 @@
 # Read the Merchant Payments PM Handbook
 
-This is a practical, 32-chapter guide to **merchant-side payment acceptance, optimization and operations**. It covers gateways, issuers, acquirers and fintech infrastructure **as systems a merchant relies on**, not as training to operate those businesses. Choose a topic below—no need to decode the repository's file or folder names.
+This is a practical, 33-chapter guide to **merchant-side payment acceptance, optimization and operations**. It covers gateways, issuers, acquirers and fintech infrastructure **as systems a merchant relies on**, not as training to operate those businesses. Choose a topic below—no need to decode the repository's file or folder names.
 
 **New here?** Start with [How money moves](#payment-fundamentals-how-money-moves). **Already working in payments?** Jump to the problem you're solving.
 
@@ -21,6 +21,8 @@ Build the mental model: payment participants, messages, money movements and busi
 - **[Who does what in a payment?](01-how-payments-work/02-players-in-the-payments-ecosystem.md)** — Understand banks, card networks, processors, providers, merchants and customers.
 - **[How a card payment works, end to end](01-how-payments-work/03-how-card-payments-work.md)** — Follow authorization, capture, settlement and payout.
 - **[Who earns what? Payment pricing and economics](01-how-payments-work/04-payment-fees-interchange-and-mdr.md)** — Understand interchange, merchant discount rates, fees and exposure.
+
+- **[Card surcharging and cost recovery](01-how-payments-work/04a-card-surcharging-and-cost-recovery.md)** — Decide when to surcharge, integrate across channels and reconcile the financial lifecycle.
 
 ## Merchant payment dependencies: Providers, credentials and money movement
 

@@ -83,6 +83,19 @@ A 2,000-versus-1,400 mismatch does **not** establish bad data: checkout *failure
 
 ---
 
+## 04a-card-surcharging-and-cost-recovery
+
+**Chapter:** [4A. Card surcharging and cost recovery](../book/01-how-payments-work/04a-card-surcharging-and-cost-recovery.md)
+
+1. At most 2.5% under the cited Visa ceiling (lower of 2.5% MDR and 3%), before local and other applicable restrictions; no surcharge on debit.
+2. The fee may be assessed on the entire $102. Incremental fee = $2 × 2.5% = $0.05; incremental recovery = $1.95 before other costs.
+3. The merchant approves commercial policy with legal/acquirer input; the platform or merchant integrates its own logic where necessary, and the PSP supplies its documented validation/processing capabilities. Version policies, align terminal configuration and online quote logic, test identical cohorts, and audit rollout by store/channel. Contractually confirm responsibilities.
+4. It demonstrates that network selection and cost basis can interact with the quoted surcharge. Since 1 October 2026 the designated networks introduced no-surcharge rules, so this is historical analysis only.
+5. $60 merchandise and $1.20 surcharge remain, totaling $61.20 before fees/disputes. Verify actual provider fee refund and settlement rules; do not assume proportional fee reversal.
+6. Prove compliant eligibility/disclosure, correct capture/refund/reporting and merchant economics; online additionally needs credential classification, consent consistency and safe recovery. Pause for confirmed prohibited surcharges or unresolved financial errors; compare paid-order conversion, net contribution and latency against pre-agreed guardrails.
+
+---
+
 ## 05-merchant-acquiring-and-onboarding
 
 **Chapter:** [5. Merchant acquiring and onboarding](../book/02-payment-products-and-infrastructure/05-merchant-acquiring-and-onboarding.md)

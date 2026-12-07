@@ -71,7 +71,7 @@ When evaluating "add another PSP," build a model with eligible volume by segment
 
 **Exercises:** [Worked solutions](../../answers/chapter-exercises.md#04-payment-fees-interchange-and-mdr) (companion answer key; review your reasoning before opening).
 
-**Next:** [5. Merchant acquiring](../02-payment-products-and-infrastructure/05-merchant-acquiring-and-onboarding.md).
+**Next:** [4A. Card surcharging and cost recovery](04a-card-surcharging-and-cost-recovery.md).
 
 ## Further reading
 
