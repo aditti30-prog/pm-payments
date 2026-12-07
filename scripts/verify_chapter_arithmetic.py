@@ -15,6 +15,15 @@ ROOT = Path(__file__).resolve().parents[1]
 B = "book/"
 KEY = "answers/chapter-exercises.md"
 CASES = [
+    (B + "01-how-payments-work/04a-card-surcharging-and-cost-recovery.md",
+     ["$19,110 − $5,000", "$14,110"],
+     "surcharge incremental contribution (USD)", 9800 * 2 - 490 - 200 * 25, 14110),
+    (B + "01-how-payments-work/04a-card-surcharging-and-cost-recovery.md",
+     ["$99.45", "$102 − $2.55"],
+     "surcharged settlement (cents)", 10200 - 255, 9945),
+    (B + "01-how-payments-work/04a-card-surcharging-and-cost-recovery.md",
+     ["$40 + $0.80 surcharge = $40.80"],
+     "proportional refund (cents)", 4000 + 80, 4080),
     # (file, phrases that must appear, claim, computed value, expected value)
     (B + "03-checkout-authorization-and-fraud/11-3d-secure-and-customer-authentication.md",
      ["9,600 initiate 3DS → 6,500 frictionless, 3,100 challenged → 2,325 challenges completed (75%) → 8,825 authenticated outcomes"],

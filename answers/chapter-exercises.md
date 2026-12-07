@@ -85,7 +85,7 @@ A 2,000-versus-1,400 mismatch does **not** establish bad data: checkout *failure
 
 ## 04a-card-surcharging-and-cost-recovery
 
-**Chapter:** [4A. Card surcharging and cost recovery](../book/01-how-payments-work/04a-card-surcharging-and-cost-recovery.md)
+**Chapter:** [4A. Card surcharging: recovering acceptance costs without breaking checkout](../book/01-how-payments-work/04a-card-surcharging-and-cost-recovery.md)
 
 1. At most 2.5% under the cited Visa ceiling (lower of 2.5% MDR and 3%), before local and other applicable restrictions; no surcharge on debit.
 2. The fee may be assessed on the entire $102. Incremental fee = $2 × 2.5% = $0.05; incremental recovery = $1.95 before other costs.

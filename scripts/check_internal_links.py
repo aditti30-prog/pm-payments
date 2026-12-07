@@ -25,6 +25,7 @@ CHAPTERS = [
     "book/01-how-payments-work/02-players-in-the-payments-ecosystem.md",
     "book/01-how-payments-work/03-how-card-payments-work.md",
     "book/01-how-payments-work/04-payment-fees-interchange-and-mdr.md",
+    "book/01-how-payments-work/04a-card-surcharging-and-cost-recovery.md",
     "book/02-payment-products-and-infrastructure/05-merchant-acquiring-and-onboarding.md",
     "book/02-payment-products-and-infrastructure/05a-marketplaces-payfacs-and-funds-flow.md",
     "book/02-payment-products-and-infrastructure/06-payment-gateways-routing-and-orchestration.md",
