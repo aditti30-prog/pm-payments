@@ -21,6 +21,8 @@ Think of a customer with one credit-card account and a plastic card. The custome
 | **PSP / gateway vault token** | Provider-specific reference to credentials held in a vault | Can be opaque and not routable outside the provider; portability is contractual/technical |
 | **Payment Account Reference (PAR)** | Where supported, an identifier that links a PAN to associated payment tokens for permitted use cases | Useful for loyalty/fraud correlation; **not a payment credential** |
 
+For retail implementation, see [Section 7A.8: PAR and omnichannel recognition](#7a8-payment-account-reference-par-recognizing-payment-accounts-across-retail-channels).
+
 The naming of FPAN also varies (funding PAN, financial PAN); in integrations, follow the provider's schema. Never assume a card's display suffix identifies a unique underlying account or that a DPAN works outside its permitted token domain.
 
 ## 7A.2 Why network tokenization differs from a vault
@@ -106,6 +108,99 @@ A merchant processes 100,000 eligible recurring attempts a month through one pro
 ## 7A.7 Product metrics
 
 Separate (a) eligible card share; (b) token provisioning attempts / success; (c) active tokens by domain; (d) tokenized payment share; (e) lifecycle updates processed; (f) subsequent authorization success among comparable cohorts; (g) fraud/chargebacks; (h) support contact rates. Do **not** attribute improved approval entirely to tokenization without accounting for issuer mix, cohort selection, transaction type and simultaneous 3DS/routing changes.
+
+## 7A.8 Payment Account Reference (PAR): Recognizing payment accounts across retail channels
+
+**Merchant problem:** A grocery shopper taps a physical card in store, pays with a phone on another visit, and later buys online using a merchant network token. The visible credentials differ. Matching last four digits, PSP vault tokens or wallet device identifiers cannot reliably connect those purchases.
+
+PAR is an EMVCo-defined, non-financial reference linking a PAN and its associated EMV payment tokens where supported. It is a 29-character uppercase alphanumeric value: a four-character BIN Controller ID followed by a 25-character unique value. The responsible BIN controller establishes the reference; the merchant does not derive it by hashing card numbers. PAR cannot authorize, capture or refund a payment. It is not a bank account number, transaction ID, authentication proof, or unique customer ID.
+
+```mermaid
+flowchart TB
+    A[Physical card / FPAN] --> P[Same PAR where supported]
+    B[Phone wallet / device token] --> P
+    C[Watch wallet / separate device token] --> P
+    D[Online merchant network token] --> P
+    P --> E[Merchant payment-account profile]
+    E --> F[Permitted analytics and risk signals]
+    E --> G[Explicitly verified loyalty association]
+```
+
+### How the merchant receives and uses PAR
+
+1. The shopper initiates a normal card or tokenized payment at the POS or online checkout.
+2. The PSP/acquirer routes the credential through the appropriate network and issuer path. The token programme maintains the relevant credential relationships; PAR may be supplied during eligible payment processing or through other supported interfaces.
+3. The PSP returns PAR, if available, in a payment response, terminal result, webhook or other documented interface. Availability varies by scheme, issuer, processor, channel and configuration.
+4. The merchant validates the provider's field, associates it with its internal payment attempt and tender identifiers, and asynchronously updates an account-level profile. Missing PAR must never prevent a valid payment or order completion.
+5. The merchant uses that profile for approved purposes. Loyalty linkage requires an independently established membership association and appropriate permission. A PAR match alone does not authenticate a shopper.
+
+| Identifier | Identifies | Can initiate payment? |
+|---|---|---|
+| FPAN | Card credential | Yes, subject to payment controls |
+| DPAN / merchant network token | Tokenized credential within an allowed domain | Yes, subject to applicable controls |
+| PSP vault reference | Provider-managed credential record | Via a supported provider flow, subject to consent and controls |
+| PAR | Related payment credentials at the payment-account level | No |
+| Merchant customer ID | Merchant-defined customer or membership record | No |
+| PSP transaction reference | Particular payment transaction | No; may reference an eligible follow-on operation |
+
+### Omnichannel merchant use cases
+
+| Use case | Product value | Guardrail |
+|---|---|---|
+| Repeat shopping analytics | Estimate repeat visits and cross-channel overlap for observable payment accounts | Do not report payment accounts as unique people; quantify missing coverage |
+| Card-linked loyalty | Reduce repeated loyalty scans after a verified, permitted enrollment | Shared cards and family accounts require explicit conflict policy; do not silently enroll |
+| Returns and receipts | Narrow candidate transactions when a shopper changes payment form factor | Verify the order, entitlement and requester; refund using the original transaction and provider rules |
+| Fraud and abuse | Correlate velocity and behavior across credentials and channels | Treat PAR as one risk signal; shared accounts can create false positives |
+| Customer support | Investigate discrepancies between wallet and physical-card suffixes | Do not reveal another account user's purchase history |
+| PSP migration | Assess whether observed accounts can be correlated across providers | Test actual cross-provider coverage; PAR does not make vault tokens portable |
+
+### Provider integration: what to ask for
+
+| Provider / standard | Documented capability or evidence | Merchant action |
+|---|---|---|
+| Adyen | [Card and shopper identifiers](https://docs.adyen.com/point-of-sale/card-acquisition/identifiers/) describes PAR in ecommerce and eligible Terminal API payment/card acquisition responses; [webhook settings](https://docs.adyen.com/development-resources/webhooks/webhook-types/additional-settings/) describe enabling PAR | Request samples for online, terminal and webhook flows; enable relevant settings and test each acquiring route |
+| CyberSource / Visa Acceptance | [Mass transit documentation](https://docs.visaacceptance.com/cybs/experience/merchant/industry/cp-mass-transit/overview-cp-mass-transit/) identifies REST response field `processorInformation.paymentAccountReferenceNumber` when supplied; [Simple Order API field reference](https://developer.cybersource.com/docs/cybs/en-us/api-fields/reference/all/so/api-fields/payment-account-reference.html) documents a separate interface | Confirm exact fields, processor support and retail/ecommerce availability for the contracted integration; transit documentation alone is not proof of universal coverage |
+| Stripe | Public merchant-side PAR field and supported channel coverage were not independently verified for this section | Ask for documented API version, field, availability, Stripe Terminal and online coverage; do not substitute card fingerprint for PAR |
+| EMVCo | [Payment tokenisation framework and PAR resources](https://www.emvco.com/emv-technologies/payment-tokenisation/) | Review the current framework and PAR white paper; a published standard is not proof of provider deployment |
+
+### Merchant data model and engineering requirements
+
+Keep account linkage separate from the payment ledger and customer identity graph. A minimal observation record might contain `payment_attempt_id`, `merchant_entity_id`, `provider`, `channel`, `scheme`, `par_key` (a governed pseudonymous representation), `observed_at` and `source_event_id`. Maintain a separately permissioned association between a payment-account profile and membership ID, including verification provenance, status and revocation timestamps.
+
+- Normalize only according to the documented format. Never infer PAR from masked PAN, fingerprint or vault token.
+- Ingest optional identifiers idempotently; handle late webhooks, duplicates, missing values and conflicting observations. Never overwrite order or settlement identifiers with PAR.
+- Keep profile updates off the critical authorization path where possible. If a pre-payment lookup is supported and needed, set a latency budget and fail-open behavior for optional loyalty features.
+- Test physical cards, phone/watch wallets, online stored credentials, multiple PSPs, reissues, co-badged cards, shared cards, declines, reversals and offline/late responses. Do not assume PAR survives every card replacement, account change or network transition.
+- Restrict account linkage to approved legal entities and purposes. Use access control, retention limits, audit logging and deletion/revocation processes. Consider keyed hashing where appropriate; pseudonymization is not anonymization. Do not send raw PAR to analytics tools or logs without approval.
+- [PCI SSC FAQ 1374](https://www.pcisecuritystandards.org/faqs/1374/) addresses PAR's status as PCI account data. PAR alone is not PCI account data as defined there; systems that also handle account data or affect the cardholder-data environment can remain in scope. Privacy, contractual and security obligations still apply. In Singapore, assess applicable [PDPA obligations](https://www.pdpc.gov.sg/overview-of-pdpa/the-legislation/personal-data-protection-act) with privacy/legal teams before using payment-derived identifiers for profiling or loyalty.
+
+### Worked retail case (synthetic, not provider-reported performance)
+
+A retailer has 1,000,000 monthly successful in-store purchases, of which 700,000 lack a membership ID. Assume 60% of those purchases have usable PAR, and 25% of that observable cohort matches an independently verified and permissioned loyalty association.
+
+- Observable unlinked purchases: 700,000 × 60% = 420,000.
+- Potential newly attributed purchases: 420,000 × 25% = 105,000.
+- Potential membership-attributed share: (300,000 + 105,000) / 1,000,000 = 40.5%, versus 30% initially.
+
+These are attributed transactions, not newly acquired customers or incremental sales. Measure actual incremental contribution in a controlled rollout: incremental gross contribution minus reward liability/cost, incremental provider and engineering costs, fraud losses and support costs. Do not book attribution uplift as revenue.
+
+### PM rollout and success criteria
+
+| Stage | Decision and measurement |
+|---|---|
+| Discovery | Map missing identity across channels; establish contractual field availability and approved purposes |
+| Shadow ingestion | Measure valid PAR observations / eligible successful transactions by scheme, provider and channel; monitor malformed/missing fields and latency |
+| Validation | Test known credential pairs and known unrelated/shared-account cases; measure match precision and coverage rather than assuming identity |
+| Pilot | Enroll a permissioned loyalty cohort; retain explicit scan fallback and a control group; measure incremental correctly attributed purchases and checkout time |
+| Scale | Track redemption economics, incremental contribution, incorrect attribution, complaints, opt-outs and fraud; use feature flags and a rollback plan |
+
+**Build vs buy:** A PSP's account-identifier feed can remove the need for proprietary card-matching logic, but the merchant still owns consent, identity resolution, loyalty entitlements, cross-provider validation and measurement. Assess data availability and portability before paying for a separate identity or orchestration product.
+
+**Practice:** A shopper enrolled a card in loyalty and now uses it through a phone wallet. A second household member shares the card. What should be attributed automatically? What should require verification? How would you measure false linkage and preserve a no-loyalty checkout path?
+
+**Answer prompt:** A supported PAR can correlate the payment account; it cannot tell which household member is shopping. Apply the enrollment and shared-account policy, avoid unauthorized disclosure or automatic personal-profile merging, and measure verified attribution alongside complaints and false matches.
+
+**Further reading (checked 19 December 2026):** [EMVCo tokenisation resources and PAR white paper](https://www.emvco.com/emv-technologies/payment-tokenisation/) · [EMVCo December 2026 technical meeting update](https://www.emvco.com/news-publications/from-emv-chip-to-agentic-payments-highlights-from-the-emvco-vancouver-technical-meeting/) · [Visa API reference and PAR format](https://developer.visa.com/api-reference/installment-transaction-service) · [PCI SSC PAR FAQ](https://www.pcisecuritystandards.org/faqs/1374/). EMVCo's framework v2.4 and updated PAR material support evolving use cases; implementation and coverage remain provider-specific.
 
 ## Practice
 
